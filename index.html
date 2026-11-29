@@ -678,6 +678,72 @@
 
   nav a.nav-apply { border-color: rgba(196,74,58,.7); }
 
+  /* Raid questions (shown only when "Raids" is ticked) */
+  .raid-extra {
+    display: none;
+    gap: 1.5rem;
+    padding: 1.3rem 1.4rem 1.4rem;
+    border: 1px solid rgba(138,100,32,.45);
+    border-left: 3px solid var(--gold-dark);
+    border-radius: 4px;
+    background: rgba(255,250,230,.28);
+  }
+  .raid-extra.show { display: grid; animation: slideIn .4s ease; }
+  .raid-extra-title {
+    font-family: "Cinzel", serif;
+    font-weight: 700;
+    font-size: .95rem;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--gold-dark);
+  }
+  .raid-note {
+    padding: .8rem 1rem;
+    border: 2px solid rgba(122,28,20,.45);
+    border-radius: 4px;
+    background: rgba(196,74,58,.08);
+    box-shadow: inset 0 0 0 3px rgba(234,217,180,.5);
+    font-size: 1.08rem;
+    line-height: 1.5;
+    color: var(--ink);
+  }
+  .raid-note strong {
+    display: block;
+    font-family: "Cinzel", serif;
+    font-size: .8rem;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: #7a1c14;
+    margin-bottom: .2rem;
+  }
+  .field-row.three { grid-template-columns: 1fr 1fr 1fr; }
+
+  /* Experience: larger choice cards with a description */
+  .choices.stacked { display: grid; gap: .6rem; }
+  .choices.stacked .choice span {
+    display: flex;
+    align-items: flex-start;
+    border-radius: 6px;
+    padding: .7rem 1rem;
+    font-family: "Cormorant Garamond", Georgia, serif;
+    font-size: 1.08rem;
+    letter-spacing: 0;
+    line-height: 1.4;
+  }
+  .choices.stacked .choice span::before { margin-top: .4rem; flex: none; }
+  .choices.stacked .exp-text { font-style: normal; }
+  .choices.stacked .choice b {
+    font-family: "Cinzel", serif;
+    font-size: .9rem;
+    letter-spacing: .08em;
+    color: var(--ink);
+    margin-right: .4rem;
+  }
+
+  @media (max-width: 600px) {
+    .field-row.three { grid-template-columns: 1fr; }
+  }
+
   @media (max-width: 600px) {
     .field-row { grid-template-columns: 1fr; }
   }
@@ -1174,6 +1240,42 @@
           <span class="field-error">Please tick at least one.</span>
         </fieldset>
 
+        <!-- Raid questions: only shown when "Raids" is ticked -->
+        <div class="raid-extra" id="raid-extra" aria-live="polite">
+          <p class="raid-extra-title">✦ For raiders</p>
+
+          <!-- TEMPORARY NOTE: delete this whole <p class="raid-note"> block when the roster opens up again -->
+          <p class="raid-note"><strong>Please note</strong>Right now we're looking quite full on raiders for a committed 20-man roster. You can still apply, but note that we might not always have a spot for you unless it's a 40-man raid.</p>
+          <!-- END TEMPORARY NOTE -->
+
+          <div class="field-row three">
+            <div class="field" data-raid-required>
+              <label class="field-label" for="f-class">Class</label>
+              <input type="text" id="f-class" autocomplete="off">
+              <span class="field-error">Please tell us your class.</span>
+            </div>
+            <div class="field" data-raid-required>
+              <label class="field-label" for="f-spec">Specialization</label>
+              <input type="text" id="f-spec" autocomplete="off">
+              <span class="field-error">Please tell us your spec.</span>
+            </div>
+            <div class="field">
+              <label class="field-label" for="f-offspec">Off spec <span class="field-hint">(optional)</span></label>
+              <input type="text" id="f-offspec" autocomplete="off">
+            </div>
+          </div>
+
+          <fieldset class="field" data-group="experience">
+            <legend>Raiding experience <span class="field-hint">Tick one</span></legend>
+            <div class="choices stacked">
+              <label class="choice"><input type="radio" name="experience" value="Experienced - I'm comfortable pitching in on routes and mechanics"><span><i class="exp-text"><b>Experienced</b>I'm comfortable pitching in on routes and mechanics.</i></span></label>
+              <label class="choice"><input type="radio" name="experience" value="Casual - Comfortable follower"><span><i class="exp-text"><b>Casual</b>Comfortable follower.</i></span></label>
+              <label class="choice"><input type="radio" name="experience" value="Newcomer - I need some guidance"><span><i class="exp-text"><b>Newcomer</b>I need some guidance.</i></span></label>
+            </div>
+            <span class="field-error">Please pick the one that fits you best.</span>
+          </fieldset>
+        </div>
+
         <fieldset class="field" data-group="level">
           <legend>What level range is your character in? <span class="field-hint">Tick one</span></legend>
           <div class="choices">
@@ -1402,6 +1504,17 @@
   }
   function mark(el, bad) { el.classList.toggle('invalid', bad); return !bad; }
 
+  // Raid questions appear only when "Raids" is ticked
+  var raidBox = document.getElementById('raid-extra');
+  var raidTick = form.querySelector('input[name="interest"][value="Raids"]');
+  function wantsRaids() { return raidTick.checked; }
+  raidTick.addEventListener('change', function () {
+    raidBox.classList.toggle('show', raidTick.checked);
+    if (!raidTick.checked) {
+      raidBox.querySelectorAll('.field.invalid').forEach(function (f) { f.classList.remove('invalid'); });
+    }
+  });
+
   function validate() {
     var ok = true, first = null;
     form.querySelectorAll('.field[data-required]').forEach(function (f) {
@@ -1410,11 +1523,21 @@
       if (!good && !first) first = input;
       ok = ok && good;
     });
+    var raiding = wantsRaids();
+    if (raiding) {
+      raidBox.querySelectorAll('.field[data-raid-required]').forEach(function (f) {
+        var input = f.querySelector('input');
+        var good = mark(f, !input.value.trim());
+        if (!good && !first) first = input;
+        ok = ok && good;
+      });
+    }
     var groups = {
       interests: checked('interest').length > 0,
       level: checked('level').length > 0,
       agree: document.getElementById('f-agree').checked
     };
+    if (raiding) groups.experience = checked('experience').length > 0;
     Object.keys(groups).forEach(function (g) {
       var f = form.querySelector('[data-group="' + g + '"]');
       var good = mark(f, !groups[g]);
@@ -1447,16 +1570,22 @@
     var name = valueOf('f-name');
     var data = {
       access_key: ACCESS_KEY,
-      subject: 'New Wayfinders application: ' + name,
+      subject: 'New Wayfinders application: ' + name + (wantsRaids() ? ' (raider)' : ''),
       from_name: 'Wayfinders Website',
       'Character name': name,
       'Discord name': valueOf('f-discord') || '(not given)',
-      'Interested in': checked('interest').join(', '),
-      'Level range': checked('level')[0],
-      'In what way is your character a Wayfinder?': valueOf('f-wayfinder'),
-      'What would you bring to the guild?': valueOf('f-bring'),
-      'Has read What We Do and Rules': 'Yes'
+      'Interested in': checked('interest').join(', ')
     };
+    if (wantsRaids()) {
+      data['Class'] = valueOf('f-class');
+      data['Specialization'] = valueOf('f-spec');
+      data['Off spec'] = valueOf('f-offspec') || '(none)';
+      data['Raiding experience'] = checked('experience')[0];
+    }
+    data['Level range'] = checked('level')[0];
+    data['In what way is your character a Wayfinder?'] = valueOf('f-wayfinder');
+    data['What would you bring to the guild?'] = valueOf('f-bring');
+    data['Has read What We Do and Rules'] = 'Yes';
 
     sendBtn.disabled = true;
     sendBtn.querySelector('.seal-text').textContent = 'Sealing…';
